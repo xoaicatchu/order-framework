@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
+using Wolverine.Attributes;
 using WolverineApp.Infrastructure.Web;
 
 namespace WolverineApp.Api;
 
 /// <summary>Writes 401/403 produced by the authorization middleware in the VNPT envelope.</summary>
+/// <remarks>Not a Wolverine message handler: the "Handler" suffix would otherwise be picked up by handler discovery.</remarks>
+[WolverineIgnore]
 public sealed class EnvelopeAuthorizationResultHandler : IAuthorizationMiddlewareResultHandler
 {
     private readonly AuthorizationMiddlewareResultHandler _default = new();
