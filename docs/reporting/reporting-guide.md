@@ -19,8 +19,10 @@ Response:
 
 ```json
 {
-  "success": true,
-  "code": "SUCCESS",
+  "statusCode": 200,
+  "messageCode": "API-00000",
+  "status": "OK",
+  "transactionId": "7281946283741924",
   "data": {
     "dataSources": [
       {
@@ -78,8 +80,10 @@ Không cần gửi `code`; server tự sinh mã kỹ thuật và trả về:
 
 ```json
 {
-  "success": true,
-  "code": "CREATED",
+  "statusCode": 201,
+  "messageCode": "API-00000",
+  "status": "CREATED",
+  "transactionId": "7281946283741924",
   "data": {
     "code": "report-6c4d...",
     "name": "Báo cáo đơn hàng tháng",

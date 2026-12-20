@@ -26,13 +26,14 @@ Image chạy `Production`, port `8080`, user non-root và đã chứa Wolverine 
 | `ConnectionStrings__MigrationConnection` | Migration job | Session-mode PostgreSQL pooler/`DIRECT_URL`; không dùng cho request runtime |
 | `ConnectionStrings__Redis` | Production | Distributed cache |
 | `Jwt__Authority` | Khuyến nghị | OIDC/OAuth authority của Identity Provider |
-| `Jwt__SecretKey` | Thay thế Authority | Chỉ dùng khi hệ thống xác thực JWT bằng symmetric key |
-| `Jwt__Issuer` | Khi dùng secret | Issuer phải khớp token |
+| `Jwt__SecretKey` | Chỉ Development/Test | HS256; app từ chối khởi động nếu đặt ở môi trường khác (VNPT: RS256 qua Authority) |
+| `Jwt__Issuer` | Dev/Test khi dùng secret | Issuer phải khớp token |
 | `Jwt__Audience` | Khi dùng secret | Audience phải khớp token |
 | `Jwt__RequireHttpsMetadata` | Có | Giữ `true` ở production |
 | `Database__Provider` | Không | `postgresql` ở production; `sqlite` chỉ Development/Test |
 | `Database__AutoMigrate` | Không | Mặc định `false`; schema chạy bằng deployment migration job |
-| `Database__RequireExternalMigration` | Không | Mặc định `true` ở production |
+| `Database__RequireExternalMigration` | Không | Mặc định `true` ở production. Khi `true`, API **từ chối khởi động** nếu còn migration chưa áp (fail-closed) |
+| `SNOWFLAKE_WORKER_ID` | Production nhiều instance | 0–1023, khác nhau giữa các pod, dùng sinh `X-Transaction-Id` |
 | `ForwardedHeaders__KnownProxies__0` | Theo ingress | IP của proxy/load balancer tin cậy |
 
 Không đặt secret trong file config commit vào repository.
@@ -69,4 +70,4 @@ Health response cố ý chỉ trả status, không lộ connection string hay ex
 
 ## Logging và correlation
 
-Ứng dụng ghi structured JSON ra console. Client có thể gửi `X-Correlation-Id`; nếu không gửi, server tự sinh và trả lại cùng header. Khi xử lý incident, tìm theo correlation ID, tenant ID và user ID trong hệ thống log tập trung.
+Ứng dụng ghi structured JSON ra console. Client có thể gửi `X-Transaction-Id` (Snowflake 16–19 chữ số); sai dạng hoặc không gửi thì server tự sinh, trả lại trong header và body. Khi xử lý incident, tìm theo `TransactionId`, tenant ID và user ID trong log tập trung. Log không chứa e-mail/tên khách hàng.
