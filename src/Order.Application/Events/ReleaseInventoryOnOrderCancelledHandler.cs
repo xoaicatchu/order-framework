@@ -33,8 +33,7 @@ public class ReleaseInventoryOnOrderCancelledHandler
         OrderEventLog.InventoryReleased(
             _logger,
             domainEvent.OrderNumber,
-            domainEvent.TotalAmount,
-            domainEvent.CustomerEmail);
+            domainEvent.TotalAmount);
 
         await _idempotencyService.MarkAsProcessedAsync(domainEvent.EventId, consumerName, cancellationToken);
     }

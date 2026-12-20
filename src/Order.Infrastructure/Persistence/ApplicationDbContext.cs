@@ -56,7 +56,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<OrderItem>().HasQueryFilter(e => !e.IsDeleted && e.TenantId == _tenantProvider.TenantId);
         modelBuilder.Entity<AuditLog>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId);
         modelBuilder.Entity<TenantMembershipRecord>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId);
-        
+
         // Multi-Tenancy on Dynamic Roles & Report Templates & Configurations
         modelBuilder.Entity<AppRole>().HasQueryFilter(e => !e.IsDeleted && (e.TenantId == _tenantProvider.TenantId || e.IsSystemRole));
         modelBuilder.Entity<AppRolePermission>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId && !e.Role.IsDeleted);
@@ -112,7 +112,7 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.OrderNumber).IsRequired().HasMaxLength(50);
             entity.Property(e => e.CustomerName).IsRequired().HasMaxLength(255);
             entity.Property(e => e.CustomerEmail).IsRequired().HasMaxLength(255);
-            entity.Property(e => e.TotalAmount).HasPrecision(10, 2);
+            entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
             entity.HasIndex(e => new { e.TenantId, e.CreatedAt });
             entity.HasIndex(e => new { e.TenantId, e.Status, e.CreatedAt });
             entity.HasIndex(e => new { e.TenantId, e.OrderNumber }).IsUnique();
@@ -131,8 +131,8 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.DeletedBy).HasMaxLength(100);
             entity.Property(e => e.ProductName).IsRequired().HasMaxLength(255);
             entity.Property(e => e.Sku).HasMaxLength(50);
-            entity.Property(e => e.UnitPrice).HasPrecision(10, 2);
-            entity.Property(e => e.Total).HasPrecision(10, 2);
+            entity.Property(e => e.UnitPrice).HasPrecision(18, 2);
+            entity.Property(e => e.Total).HasPrecision(18, 2);
         });
 
         modelBuilder.Entity<AuditLog>(entity =>
