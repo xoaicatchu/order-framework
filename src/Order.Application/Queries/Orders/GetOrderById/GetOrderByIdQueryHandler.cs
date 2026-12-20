@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Caching;
@@ -39,7 +40,7 @@ public class GetOrderByIdQueryHandler
                     .FirstOrDefaultAsync(ct);
 
                 if (orderDto is null)
-                    throw new KeyNotFoundException($"Order not found: {query.Id}");
+                    throw new NotFoundException("Không tìm thấy đơn hàng.");
 
                 return orderDto;
             },

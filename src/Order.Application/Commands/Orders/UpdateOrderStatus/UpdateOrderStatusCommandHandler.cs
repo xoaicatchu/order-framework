@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Interfaces;
@@ -23,7 +24,7 @@ public class UpdateOrderStatusCommandHandler
             .FirstOrDefaultAsync(o => o.Id == command.OrderId, cancellationToken);
 
         if (order is null)
-            throw new KeyNotFoundException($"Order not found: {command.OrderId}");
+            throw new NotFoundException("Không tìm thấy đơn hàng.");
 
         var newStatus = Enum.Parse<OrderStatus>(command.Status, true);
         switch (newStatus)
@@ -41,11 +42,11 @@ public class UpdateOrderStatusCommandHandler
                 order.Deliver();
                 break;
             case OrderStatus.Pending:
-                throw new InvalidOperationException("An order cannot be moved back to Pending.");
+                throw new BusinessRuleException(OrderErrorCodes.CannotReturnToPending, "Không thể đưa đơn hàng về trạng thái Pending.");
             case OrderStatus.Cancelled:
-                throw new InvalidOperationException("Use the cancel endpoint and Orders:Cancel permission to cancel an order.");
+                throw new BusinessRuleException(OrderErrorCodes.UseCancelEndpoint, "Hãy dùng chức năng hủy đơn (quyền Orders:Cancel) để hủy đơn hàng.");
             default:
-                throw new InvalidOperationException($"Unsupported order status '{command.Status}'.");
+                throw new BusinessRuleException(OrderErrorCodes.InvalidStatusTransition, "Trạng thái đơn hàng không được hỗ trợ.");
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

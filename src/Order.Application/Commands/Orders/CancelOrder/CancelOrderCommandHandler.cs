@@ -1,6 +1,6 @@
+using WolverineApp.Domain.Common.Exceptions;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using WolverineApp.Application.Common.Exceptions;
 using WolverineApp.Application.Common.Interfaces;
 using WolverineApp.Application.DTOs.Orders;
 using WolverineApp.Domain.Orders;
@@ -24,12 +24,13 @@ public class CancelOrderCommandHandler
             .FirstOrDefaultAsync(o => o.Id == command.OrderId, cancellationToken);
 
         if (order is null)
-            throw new KeyNotFoundException($"Không tìm thấy đơn hàng với mã: {command.OrderId}");
+            throw new NotFoundException("Không tìm thấy đơn hàng.");
 
         if (!command.IsConfirmed)
         {
-            throw new BusinessConfirmationException(
-                $"Bạn có chắc chắn muốn hủy đơn hàng #{order.OrderNumber} (Tổng tiền: ${order.TotalAmount:N2}) không?",
+            throw new BusinessRuleException(
+                OrderErrorCodes.ConfirmationRequired,
+                $"Bạn có chắc chắn muốn hủy đơn hàng #{order.OrderNumber} (Tổng tiền: {order.TotalAmount:N0} VND) không?",
                 new { order.Id, order.OrderNumber, order.TotalAmount }
             );
         }

@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Interfaces;
 using WolverineApp.Domain.Identity;
@@ -40,7 +41,7 @@ public class AssignUserRolesCommandHandler
 
         if (!isTenantMember)
         {
-            throw new InvalidOperationException("The user is not an active member of the current tenant.");
+            throw new BusinessRuleException(OrderErrorCodes.UserNotTenantMember, "Người dùng không phải thành viên đang hoạt động của đơn vị.");
         }
 
         var validRoles = await roleRepository.Query()
@@ -52,7 +53,7 @@ public class AssignUserRolesCommandHandler
 
         if (validRoles.Count != command.RoleIds.Distinct().Count())
         {
-            throw new InvalidOperationException("One or more selected roles are invalid for the current tenant.");
+            throw new BusinessRuleException(OrderErrorCodes.InvalidRoleOrPermission, "Có vai trò không hợp lệ với đơn vị hiện tại.");
         }
 
         var oldUserRoles = await userRoleRepository.Query(tracking: true)

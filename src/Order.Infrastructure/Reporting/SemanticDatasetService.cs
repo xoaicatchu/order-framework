@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using System.Data;
 using System.Data.Common;
 using System.Text.RegularExpressions;
@@ -68,7 +69,7 @@ public class SemanticDatasetService : ISemanticDatasetService
 
         if (dataset is null)
         {
-            throw new ArgumentException($"Semantic Dataset '{datasetCode}' không tồn tại trên hệ thống.");
+            throw new NotFoundException("Nguồn dữ liệu báo cáo không tồn tại.");
         }
 
         var validFields = JsonSerializer.Deserialize<List<SemanticFieldDefinition>>(dataset.FieldsMetadataJson, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
@@ -143,7 +144,7 @@ public class SemanticDatasetService : ISemanticDatasetService
                     && DateTime.TryParse(value.ToString(), out var dateValue))
                 {
                     var parameterName = $"@Param_{fieldDef.Key}_{(isFrom ? "From" : "To")}";
-                    queryBuilder.AppendLine($"  AND {QuoteIdentifier(fieldDef.Key)} {(isFrom ? ">=" : "<=" )} {parameterName}");
+                    queryBuilder.AppendLine($"  AND {QuoteIdentifier(fieldDef.Key)} {(isFrom ? ">=" : "<=")} {parameterName}");
                     AddParameter(command, parameterName, isFrom ? dateValue.Date : dateValue.Date.AddDays(1).AddTicks(-1));
                     continue;
                 }
