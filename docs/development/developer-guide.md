@@ -21,6 +21,7 @@ Development cần `Jwt__Authority` hoặc `Jwt__SecretKey`. Secret dev không n�
 6. Chạy codegen và build:
 
 ```bash
+cd src/Order.WebApi
 dotnet run -- codegen write
 dotnet build -c Release --no-restore
 ```

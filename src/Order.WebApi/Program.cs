@@ -321,6 +321,9 @@ builder.Host.UseWolverine(opts =>
 {
     opts.Discovery.IncludeAssembly(typeof(WolverineApp.Application.Commands.Orders.CreateOrder.CreateOrderCommandHandler).Assembly);
     opts.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
+    // Committed generated handlers live in Generated/WolverineHandlers (see docs/development/developer-guide.md);
+    // without this, 'codegen write' writes a second copy to Internal/Generated and the Release publish fails (CS0101).
+    opts.CodeGeneration.GeneratedCodeOutputPath = Path.Combine(builder.Environment.ContentRootPath, "Generated");
     opts.CodeGeneration.TypeLoadMode = builder.Environment.IsProduction()
         ? TypeLoadMode.Static
         : TypeLoadMode.Dynamic;

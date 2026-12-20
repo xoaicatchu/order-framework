@@ -29,24 +29,25 @@ namespace Internal.Generated.WolverineHandlers
             
             /*
             * Dependency: Descriptor: ServiceType: WolverineApp.Application.Common.Interfaces.IUnitOfWork Lifetime: Scoped ImplementationType: WolverineApp.Infrastructure.Persistence.UnitOfWork
-            *
+            * 
             * Dependency: Descriptor: ServiceType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext Lifetime: Scoped ImplementationType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext
-            *
+            * 
             * Dependency: Descriptor: ServiceType: Microsoft.EntityFrameworkCore.DbContextOptions"1[WolverineApp.Infrastructure.Persistence.ApplicationDbContext] Lifetime: Scoped ImplementationFactory: Microsoft.Extensions.DependencyInjection.EntityFrameworkServiceCollectionExtensions.CreateDbContextOptions
             * The service registration for Microsoft.EntityFrameworkCore.DbContextOptions<WolverineApp.Infrastructure.Persistence.ApplicationDbContext> is an 'opaque' lambda factory with the Scoped lifetime and requires service location
             */
             var tenantMembershipService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.ITenantMembershipService>(serviceScope.ServiceProvider);
-
+            
             /*
             * Dependency: Descriptor: ServiceType: WolverineApp.Application.Common.Interfaces.IUnitOfWork Lifetime: Scoped ImplementationType: WolverineApp.Infrastructure.Persistence.UnitOfWork
-            *
+            * 
             * Dependency: Descriptor: ServiceType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext Lifetime: Scoped ImplementationType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext
-            *
+            * 
             * Dependency: Descriptor: ServiceType: Microsoft.EntityFrameworkCore.DbContextOptions"1[WolverineApp.Infrastructure.Persistence.ApplicationDbContext] Lifetime: Scoped ImplementationFactory: Microsoft.Extensions.DependencyInjection.EntityFrameworkServiceCollectionExtensions.CreateDbContextOptions
             * The service registration for Microsoft.EntityFrameworkCore.DbContextOptions<WolverineApp.Infrastructure.Persistence.ApplicationDbContext> is an 'opaque' lambda factory with the Scoped lifetime and requires service location
             */
             var permissionService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.IPermissionService>(serviceScope.ServiceProvider);
-
+            var tenantProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.ITenantProvider>(serviceScope.ServiceProvider);
+            
             /*
             * Dependency: Descriptor: ServiceType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext Lifetime: Scoped ImplementationType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext
             * 
@@ -54,7 +55,6 @@ namespace Internal.Generated.WolverineHandlers
             * The service registration for Microsoft.EntityFrameworkCore.DbContextOptions<WolverineApp.Infrastructure.Persistence.ApplicationDbContext> is an 'opaque' lambda factory with the Scoped lifetime and requires service location
             */
             var unitOfWork = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.IUnitOfWork>(serviceScope.ServiceProvider);
-            var tenantProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.ITenantProvider>(serviceScope.ServiceProvider);
             // The actual message body
             var assignUserRolesCommand = (WolverineApp.Application.Commands.Roles.AssignUserRoles.AssignUserRolesCommand)context.Envelope.Message;
 
