@@ -33,6 +33,10 @@ using WolverineApp.Infrastructure.Reporting.TemplateStores;
 using WolverineApp.Infrastructure.Reporting.Renderers;
 using WolverineApp.Infrastructure.Options;
 using WolverineApp.ServiceDefaults;
+using WolverineApp.Infrastructure.Web;
+using IdGen;
+using Microsoft.AspNetCore.Mvc;
+using WolverineApp.Application.Common.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 var isCodegenCommand = DynamicCodeBuilder.WithinCodegenCommand;
@@ -98,6 +102,12 @@ builder.Services.AddAuthentication(options =>
     }
     else
     {
+        if (!isCodegenCommand && !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Test"))
+        {
+            // VNPT §6: production tokens are RS256 from the identity provider (Jwt:Authority). A shared HS256 key is dev/test only.
+            throw new InvalidOperationException("Jwt:Authority is required outside Development/Test. Jwt:SecretKey (HS256) is not allowed.");
+        }
+
         if (string.IsNullOrWhiteSpace(jwtSecretKey))
         {
             if (!isCodegenCommand)
@@ -121,29 +131,74 @@ builder.Services.AddAuthentication(options =>
             ClockSkew = TimeSpan.Zero
         };
     }
+
+    options.Events = new JwtBearerEvents
+    {
+        // 401 is written by EnvelopeAuthorizationResultHandler in the standard envelope.
+        OnChallenge = context =>
+        {
+            context.HandleResponse();
+            return ApiEnvelopeWriter.WriteAsync(context.HttpContext, StatusCodes.Status401Unauthorized,
+                "Thiếu hoặc sai access token.", "API-00401");
+        }
+    };
 });
 
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, DynamicPermissionPolicyProvider>();
-builder.Services.AddAuthorization();
+// VNPT §6 fail-closed: every endpoint requires an authenticated user unless it is explicitly [AllowAnonymous].
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, WolverineApp.Api.EnvelopeAuthorizationResultHandler>();
+
+// Snowflake generator for X-Transaction-Id (VNPT §3.3). Worker id 0..1023 from SNOWFLAKE_WORKER_ID.
+var snowflakeWorkerId = int.TryParse(Environment.GetEnvironmentVariable("SNOWFLAKE_WORKER_ID"), out var parsedWorker) ? parsedWorker : 0;
+builder.Services.AddSingleton<IIdGenerator<long>>(_ => new IdGenerator(
+    snowflakeWorkerId,
+    new IdGeneratorOptions(IdStructure.Default, new DefaultTimeSource(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)))));
 
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return new ValueTask(ApiEnvelopeWriter.WriteAsync(context.HttpContext, StatusCodes.Status429TooManyRequests,
+            "Bạn gửi quá nhiều yêu cầu. Vui lòng thử lại sau.", "API-00429"));
+    };
+    // VNPT §3.8: limit per user (sub) when authenticated, per client IP otherwise.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "global",
+            partitionKey: httpContext.User.FindFirst("sub")?.Value is { Length: > 0 } sub
+                ? $"user:{sub}"
+                : $"ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 AutoReplenishment = true,
                 PermitLimit = 100,
-                QueueLimit = 10,
+                QueueLimit = 0,
                 Window = TimeSpan.FromMinutes(1)
             }));
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options => options.Filters.Add<WolverineApp.Api.ApiEnvelopeResultFilter>());
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    // Model binding errors (malformed JSON, wrong parameter type) use the VNPT envelope instead of ProblemDetails.
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var fields = context.ModelState
+            .Where(entry => entry.Value?.Errors.Count > 0)
+            .Select(entry => new MessageField(entry.Key.TrimStart('$', '.'), "API-00400", "Giá trị không đúng định dạng."))
+            .ToList();
+        return new BadRequestObjectResult(ApiResponse<object>.Fail("Yêu cầu không đúng định dạng.", "API-00400", fields));
+    };
+});
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ConfiguredFrontend", policy =>
@@ -159,7 +214,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new() { Title = "Enterprise Distributed Application Platform API", Version = "v1" });
-    
+
     var securityScheme = new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -297,6 +352,14 @@ if (!isCodegenCommand)
         else if (databaseOptions.RequireExternalMigration)
         {
             Log.Information("Database automatic migration is disabled. Schema must be upgraded by the deployment migration job.");
+
+            // VNPT §5.1 fail-closed: refuse to start when the schema is behind the code.
+            var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+            if (pending.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Database schema is out of date ({pending.Count} pending migrations, first: {pending[0]}). Run the migration job before starting the API.");
+            }
         }
 
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -313,8 +376,24 @@ if (!isCodegenCommand)
     }
 }
 
+// Order is mandatory: transaction id first, then the single global exception handler (VNPT skill §12).
+app.UseMiddleware<TransactionIdMiddleware>();
+app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseForwardedHeaders();
-app.UseOrderServiceDefaults();
+// Empty-body 404/405/415 responses get the standard envelope (instead of ProblemDetails).
+app.UseStatusCodePages(context =>
+{
+    var status = context.HttpContext.Response.StatusCode;
+    var message = status switch
+    {
+        StatusCodes.Status404NotFound => "Không tìm thấy tài nguyên.",
+        StatusCodes.Status405MethodNotAllowed => "Phương thức HTTP không được hỗ trợ.",
+        StatusCodes.Status415UnsupportedMediaType => "Content-Type không được hỗ trợ.",
+        _ => "Yêu cầu không hợp lệ."
+    };
+    return ApiEnvelopeWriter.WriteAsync(context.HttpContext, status, message);
+});
 app.UseCors("ConfiguredFrontend");
 app.UseRateLimiter();
 
@@ -324,17 +403,10 @@ app.UseSerilogRequestLogging(opts =>
     opts.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
     {
         diagnosticContext.Set("ClientIp", httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown");
-        diagnosticContext.Set("UserAgent", httpContext.Request.Headers.UserAgent.ToString());
         diagnosticContext.Set("TenantId", httpContext.User.FindFirst("tenant_id")?.Value ?? httpContext.User.FindFirst("tenant")?.Value ?? "anonymous");
         diagnosticContext.Set("UserId", httpContext.User.FindFirst("sub")?.Value ?? httpContext.User.Identity?.Name ?? "anonymous");
-        if (httpContext.Items.TryGetValue("X-Correlation-Id", out var corrId) && corrId is not null)
-        {
-            diagnosticContext.Set("CorrelationId", corrId);
-        }
     };
 });
-
-app.UseMiddleware<ValidationExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -352,20 +424,19 @@ if (builder.Configuration.GetValue("HttpsRedirection:Enabled", false))
 }
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<IdempotencyKeyMiddleware>();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("live"),
     ResponseWriter = HealthCheckResponseWriter.WriteResponse
-});
+}).AllowAnonymous(); // public: liveness probe (no data)
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready"),
     ResponseWriter = HealthCheckResponseWriter.WriteResponse
-});
+}).AllowAnonymous(); // public: readiness probe (no data)
 
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
@@ -375,3 +446,4 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 app.MapControllers();
 
 return await app.RunJasperFxCommands(args);
+public partial class Program;

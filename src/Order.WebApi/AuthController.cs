@@ -26,15 +26,13 @@ public class AuthController : ControllerBase
             StatusCodes.Status410Gone,
             ApiResponse<object>.Fail(
                 "Local token issuance is disabled. Authenticate with the configured identity provider and send its bearer token.",
-                "AUTH_PROVIDER_REQUIRED"));
+                "API-00410"));
     }
 
     [Authorize]
     [HttpGet("me")]
     public async Task<IActionResult> GetCurrentUser()
     {
-        var claims = User.Claims.Select(c => new { c.Type, c.Value }).ToList();
-        var isRoot = string.Equals(User.FindFirst("is_root")?.Value, "true", StringComparison.OrdinalIgnoreCase);
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? User.FindFirst("sub")?.Value
             ?? User.Identity?.Name;
@@ -43,19 +41,17 @@ public class AuthController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(tenantId))
         {
-            return Unauthorized(ApiResponse<object>.Fail("The access token must contain sub and tenant_id claims.", "INVALID_IDENTITY"));
+            return Unauthorized(ApiResponse<object>.Fail("The access token must contain sub and tenant_id claims.", "API-00401"));
         }
 
-        var permissions = await _permissionService.GetUserPermissionsAsync(userId, tenantId);
+        var permissions = await _permissionService.GetUserPermissionsAsync(userId, tenantId, HttpContext.RequestAborted);
 
         var userInfo = new
         {
             UserId = userId,
             Username = User.Identity?.Name,
             TenantId = tenantId,
-            IsRoot = isRoot,
-            Permissions = permissions,
-            Claims = claims
+            Permissions = permissions
         };
 
         return Ok(ApiResponse<object>.Ok(userInfo));
