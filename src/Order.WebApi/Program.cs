@@ -34,7 +34,6 @@ using WolverineApp.Infrastructure.Reporting.Renderers;
 using WolverineApp.Infrastructure.Options;
 using WolverineApp.ServiceDefaults;
 using WolverineApp.Infrastructure.Web;
-using IdGen;
 using Microsoft.AspNetCore.Mvc;
 using WolverineApp.Application.Common.Models;
 
@@ -152,11 +151,6 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, WolverineApp.Api.EnvelopeAuthorizationResultHandler>();
 
-// Snowflake generator for X-Transaction-Id (VNPT §3.3). Worker id 0..1023 from SNOWFLAKE_WORKER_ID.
-var snowflakeWorkerId = int.TryParse(Environment.GetEnvironmentVariable("SNOWFLAKE_WORKER_ID"), out var parsedWorker) ? parsedWorker : 0;
-builder.Services.AddSingleton<IIdGenerator<long>>(_ => new IdGenerator(
-    snowflakeWorkerId,
-    new IdGeneratorOptions(IdStructure.Default, new DefaultTimeSource(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero)))));
 
 builder.Services.AddRateLimiter(options =>
 {

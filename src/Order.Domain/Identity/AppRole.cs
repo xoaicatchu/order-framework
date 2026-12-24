@@ -15,7 +15,7 @@ public class AppRole : BaseAuditableEntity
     {
         return new AppRole
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             Name = name.Trim(),
             Description = description?.Trim(),
             TenantId = tenantId,
@@ -36,7 +36,7 @@ public class AppRole : BaseAuditableEntity
         {
             Permissions.Add(new AppRolePermission
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 RoleId = Id,
                 PermissionCode = code,
                 TenantId = TenantId

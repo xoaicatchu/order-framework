@@ -76,7 +76,7 @@ public static class DbInitializer
             ]);
             adminDonViRole.UserRoles.Add(new AppUserRole
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 UserId = "alice_manager",
                 RoleId = adminDonViRole.Id,
                 TenantId = defaultTenant
@@ -97,7 +97,7 @@ public static class DbInitializer
             ]);
             operatorRole.UserRoles.Add(new AppUserRole
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 UserId = "bob_operator",
                 RoleId = operatorRole.Id,
                 TenantId = defaultTenant
@@ -128,7 +128,7 @@ public static class DbInitializer
             ]);
             tenantBAdminRole.UserRoles.Add(new AppUserRole
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 UserId = "charlie_tenant_b",
                 RoleId = tenantBAdminRole.Id,
                 TenantId = tenantB

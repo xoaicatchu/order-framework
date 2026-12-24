@@ -18,7 +18,7 @@ public static class PermissionDiscoveryService
         {
             new()
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 Code = RootPermissionCode,
                 Module = "System",
                 Resource = "System",
@@ -53,7 +53,7 @@ public static class PermissionDiscoveryService
                     {
                         discoveredPermissions.Add(new AppPermission
                         {
-                            Id = Guid.NewGuid(),
+                            Id = Guid.CreateVersion7(),
                             Code = code,
                             Module = defaultModule,
                             Resource = resource,

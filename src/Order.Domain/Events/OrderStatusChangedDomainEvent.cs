@@ -13,6 +13,6 @@ public record OrderStatusChangedDomainEvent(
     DateTime OccurredOnUtc = default
 ) : IDomainEvent
 {
-    public Guid EventId { get; init; } = EventId == default ? Guid.NewGuid() : EventId;
+    public Guid EventId { get; init; } = EventId == default ? Guid.CreateVersion7() : EventId;
     public DateTime OccurredOnUtc { get; init; } = OccurredOnUtc == default ? DateTime.UtcNow : OccurredOnUtc;
 }

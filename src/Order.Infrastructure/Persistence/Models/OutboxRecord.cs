@@ -4,7 +4,7 @@ namespace WolverineApp.Infrastructure.Persistence.Models;
 
 public class OutboxRecord : IMultiTenant
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.CreateVersion7();
     public string MessageType { get; set; } = string.Empty;
     public string Payload { get; set; } = string.Empty;
     public DateTime OccurredOnUtc { get; set; } = DateTime.UtcNow;

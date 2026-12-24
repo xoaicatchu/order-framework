@@ -86,7 +86,7 @@ public class UpdateRoleCommandHandler
         {
             var newPerm = new AppRolePermission
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 RoleId = role.Id,
                 PermissionCode = code,
                 TenantId = tenantId

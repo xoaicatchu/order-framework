@@ -34,7 +34,7 @@ public class ReportConfiguration : BaseAuditableEntity
     {
         return new ReportConfiguration
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             Code = code,
             Name = name,
             DatasetCode = datasetCode,

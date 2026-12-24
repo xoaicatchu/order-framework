@@ -307,7 +307,7 @@ public class ApplicationDbContext : DbContext
                         Payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
                         OccurredOnUtc = domainEvent.OccurredOnUtc,
                         TenantId = string.IsNullOrWhiteSpace(entity.TenantId) ? currentTenant : entity.TenantId,
-                        CorrelationId = Guid.NewGuid().ToString("N")
+                        CorrelationId = Guid.CreateVersion7().ToString("N")
                     });
                 }
 

@@ -48,7 +48,7 @@ public class AuditableEntityInterceptor : SaveChangesInterceptor
 
             auditLogs.Add(new AuditLog
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 TenantId = currentTenant,
                 Action = action,
                 EntityName = entityName,

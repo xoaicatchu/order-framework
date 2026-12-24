@@ -14,7 +14,7 @@ public class MappingConfig : IRegister
         // 1. INBOUND MAPPINGS (DTOs / Inputs -> Domain Entities / Value Objects)
         // -------------------------------------------------------------
         config.NewConfig<CreateOrderItemDto, OrderItem>()
-            .Map(dest => dest.Id, src => Guid.NewGuid())
+            .Map(dest => dest.Id, src => Guid.CreateVersion7())
             .Map(dest => dest.Total, src => src.Quantity * src.UnitPrice);
 
         // -------------------------------------------------------------

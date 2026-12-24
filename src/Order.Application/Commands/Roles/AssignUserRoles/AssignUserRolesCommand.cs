@@ -66,7 +66,7 @@ public class AssignUserRolesCommandHandler
         {
             await userRoleRepository.AddAsync(new AppUserRole
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 UserId = normalizedUserId,
                 RoleId = roleId,
                 TenantId = tenantId

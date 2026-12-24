@@ -33,7 +33,6 @@ Image chạy `Production`, port `8080`, user non-root và đã chứa Wolverine 
 | `Database__Provider` | Không | `postgresql` ở production; `sqlite` chỉ Development/Test |
 | `Database__AutoMigrate` | Không | Mặc định `false`; schema chạy bằng deployment migration job |
 | `Database__RequireExternalMigration` | Không | Mặc định `true` ở production. Khi `true`, API **từ chối khởi động** nếu còn migration chưa áp (fail-closed) |
-| `SNOWFLAKE_WORKER_ID` | Production nhiều instance | 0–1023, khác nhau giữa các pod, dùng sinh `X-Transaction-Id` |
 | `ForwardedHeaders__KnownProxies__0` | Theo ingress | IP của proxy/load balancer tin cậy |
 
 Không đặt secret trong file config commit vào repository.
@@ -70,4 +69,4 @@ Health response cố ý chỉ trả status, không lộ connection string hay ex
 
 ## Logging và correlation
 
-Ứng dụng ghi structured JSON ra console. Client có thể gửi `X-Transaction-Id` (Snowflake 16–19 chữ số); sai dạng hoặc không gửi thì server tự sinh, trả lại trong header và body. Khi xử lý incident, tìm theo `TransactionId`, tenant ID và user ID trong log tập trung. Log không chứa e-mail/tên khách hàng.
+Ứng dụng ghi structured JSON ra console. Client có thể gửi `X-Transaction-Id` (UUIDv7); sai dạng hoặc không gửi thì server tự sinh, trả lại trong header và body. Khi xử lý incident, tìm theo `TransactionId`, tenant ID và user ID trong log tập trung. Log không chứa e-mail/tên khách hàng.

@@ -38,11 +38,11 @@ Không gửi `X-Tenant-Id` hoặc `X-User-Id` để thay thế claims. Server kh
 ```http
 Authorization: Bearer <token>
 Content-Type: application/json
-X-Transaction-Id: 7281946283741924
+X-Transaction-Id: 0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f
 Idempotency-Key: create-order-<unique-key>
 ```
 
-`X-Transaction-Id` là tùy chọn, dạng Snowflake 16–19 chữ số. Server chỉ dùng lại giá trị đúng dạng; sai dạng hoặc không có thì server tự sinh. Giá trị luôn có trong body (`transactionId`) và header phản hồi, kể cả khi lỗi. Lặp lại request bằng `Idempotency-Key` trả header `Idempotency-Replay: true`. `Idempotency-Key` nên dùng cho mọi `POST`, `PUT`, `DELETE` có thể bị client retry. Key dài 1-200 ký tự và có hiệu lực theo tenant/user/method/path trong 24 giờ.
+`X-Transaction-Id` là tùy chọn, dạng UUIDv7 (`Guid.CreateVersion7()`). Server chỉ dùng lại giá trị là UUIDv7 hợp lệ; sai dạng hoặc không có thì server tự sinh. Giá trị luôn có trong body (`transactionId`) và header phản hồi, kể cả khi lỗi. Lặp lại request bằng `Idempotency-Key` trả header `Idempotency-Replay: true`. `Idempotency-Key` nên dùng cho mọi `POST`, `PUT`, `DELETE` có thể bị client retry. Key dài 1-200 ký tự và có hiệu lực theo tenant/user/method/path trong 24 giờ.
 
 ## Response envelope
 
@@ -53,7 +53,7 @@ Các response JSON nghiệp vụ có dạng:
   "statusCode": 200,
   "messageCode": "API-00000",
   "status": "OK",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": null,
   "data": {}
 }
@@ -67,7 +67,7 @@ Envelope theo chuẩn VNPT Tier-1: `statusCode` = HTTP status, `messageCode` c�
   "messageCode": "API-00422",
   "message": "Customer name is required.",
   "status": "BAD_REQUEST",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "messageFields": [
     { "fieldName": "customerName", "messageCode": "API-00422", "message": "Customer name is required." }
   ]
@@ -137,7 +137,7 @@ Output `201`:
   "statusCode": 201,
   "messageCode": "API-00000",
   "status": "CREATED",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": "Order created successfully.",
   "data": {
     "id": "00000000-0000-0000-0000-000000000001",
@@ -177,7 +177,7 @@ Output list:
   "statusCode": 200,
   "messageCode": "API-00000",
   "status": "OK",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "data": {
     "items": [],
     "pageIndex": 1,
@@ -219,7 +219,7 @@ Output `422`:
   "statusCode": 422,
   "messageCode": "ORD-06004",
   "status": "UNPROCESSABLE_ENTITY",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": "Bạn có chắc chắn muốn hủy đơn hàng...",
   "data": { "id": "...", "orderNumber": "ORD-...", "totalAmount": 250000 }
 }
@@ -281,7 +281,7 @@ Output:
   "statusCode": 201,
   "messageCode": "API-00000",
   "status": "CREATED",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "data": {
     "id": "00000000-0000-0000-0000-000000000010",
     "name": "Sales viewer",

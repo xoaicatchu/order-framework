@@ -17,7 +17,7 @@ public class Order : BaseAuditableEntity
     {
         var order = new Order
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             OrderNumber = $"ORD-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..8].ToUpperInvariant()}",
             CustomerName = customerName,
             CustomerEmail = customerEmail,
@@ -28,7 +28,7 @@ public class Order : BaseAuditableEntity
         foreach (var item in items)
         {
             item.OrderId = order.Id;
-            if (item.Id == Guid.Empty) item.Id = Guid.NewGuid();
+            if (item.Id == Guid.Empty) item.Id = Guid.CreateVersion7();
             if (item.Total == 0) item.Total = item.Quantity * item.UnitPrice;
             order.Items.Add(item);
         }

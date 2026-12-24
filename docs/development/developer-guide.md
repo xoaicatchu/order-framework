@@ -66,7 +66,7 @@ HTTP business response dùng `ApiResponse<T>`:
   "statusCode": 200,
   "messageCode": "API-00000",
   "status": "OK",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": null,
   "data": {}
 }

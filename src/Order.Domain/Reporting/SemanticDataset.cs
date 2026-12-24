@@ -31,7 +31,7 @@ public class SemanticDataset : BaseAuditableEntity
     {
         return new SemanticDataset
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             Code = code,
             Name = name,
             Category = category,

@@ -226,16 +226,19 @@ public sealed class ApiContractTests(OrderApiFactory factory)
         using var client = factory.CreateClientFor(Alice);
 
         using var valid = new HttpRequestMessage(HttpMethod.Get, "/api/orders/list");
-        valid.Headers.Add("X-Transaction-Id", "7281946283741924");
+        valid.Headers.Add("X-Transaction-Id", "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f");
         var reused = await client.SendAsync(valid);
-        (await ReadAsync(reused)).GetProperty("transactionId").GetString().ShouldBe("7281946283741924");
+        (await ReadAsync(reused)).GetProperty("transactionId").GetString().ShouldBe("0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f");
 
-        using var invalid = new HttpRequestMessage(HttpMethod.Get, "/api/orders/list");
-        invalid.Headers.Add("X-Transaction-Id", "<script>injected</script>");
-        var replaced = await client.SendAsync(invalid);
-        var body = await ReadAsync(replaced);
-        body.GetProperty("transactionId").GetString().ShouldNotBe("<script>injected</script>");
-        AssertTransactionId(replaced, body);
+        foreach (var bad in new[] { "<script>injected</script>", Guid.NewGuid().ToString() /* v4, not v7 */ })
+        {
+            using var invalid = new HttpRequestMessage(HttpMethod.Get, "/api/orders/list");
+            invalid.Headers.Add("X-Transaction-Id", bad);
+            var replaced = await client.SendAsync(invalid);
+            var body = await ReadAsync(replaced);
+            body.GetProperty("transactionId").GetString().ShouldNotBe(bad);
+            AssertTransactionId(replaced, body);
+        }
     }
 
     [Fact]
@@ -272,8 +275,8 @@ public sealed class ApiContractTests(OrderApiFactory factory)
     {
         var bodyId = body.GetProperty("transactionId").GetString();
         bodyId.ShouldNotBeNull();
-        bodyId.Length.ShouldBeInRange(16, 19);
-        bodyId.All(char.IsAsciiDigit).ShouldBeTrue();
+        Guid.TryParseExact(bodyId, "D", out var parsed).ShouldBeTrue();
+        parsed.Version.ShouldBe(7);
         response.Headers.GetValues("X-Transaction-Id").Single().ShouldBe(bodyId);
     }
 }

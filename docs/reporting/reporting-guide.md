@@ -22,7 +22,7 @@ Response:
   "statusCode": 200,
   "messageCode": "API-00000",
   "status": "OK",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "data": {
     "dataSources": [
       {
@@ -83,7 +83,7 @@ Không cần gửi `code`; server tự sinh mã kỹ thuật và trả về:
   "statusCode": 201,
   "messageCode": "API-00000",
   "status": "CREATED",
-  "transactionId": "7281946283741924",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "data": {
     "code": "report-6c4d...",
     "name": "Báo cáo đơn hàng tháng",

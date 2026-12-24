@@ -18,7 +18,7 @@ public class AppPermission : BaseEntity
     {
         return new AppPermission
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             Code = $"{resource}:{action}",
             Module = module,
             Resource = resource,
