@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Interfaces;
 using WolverineApp.Infrastructure.Persistence.Models;
+using WolverineApp.Infrastructure.Web;
 
 namespace WolverineApp.Infrastructure.Middleware;
 
@@ -43,8 +44,8 @@ public class IdempotencyKeyMiddleware
         var idempotencyKey = keyValues.ToString().Trim();
         if (idempotencyKey.Length is 0 or > 200)
         {
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsJsonAsync(new { error = "Idempotency-Key must be between 1 and 200 characters." });
+            await ApiEnvelopeWriter.WriteAsync(context, StatusCodes.Status400BadRequest,
+                "Idempotency-Key phải dài từ 1 đến 200 ký tự.", "API-00400");
             return;
         }
 
@@ -74,8 +75,8 @@ public class IdempotencyKeyMiddleware
         {
             if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
             {
-                context.Response.StatusCode = StatusCodes.Status409Conflict;
-                await context.Response.WriteAsJsonAsync(new { error = "The idempotency key was already used with a different request." });
+                await ApiEnvelopeWriter.WriteAsync(context, StatusCodes.Status409Conflict,
+                    "Idempotency-Key đã được dùng cho một yêu cầu khác.", "API-00409");
                 return;
             }
 
@@ -84,14 +85,15 @@ public class IdempotencyKeyMiddleware
                 context.Response.StatusCode = existing.ResponseStatusCode ?? StatusCodes.Status200OK;
                 context.Response.ContentType = existing.ResponseContentType ?? "application/json";
                 context.Response.Headers["X-Idempotency-Hit"] = "true";
+                context.Response.Headers["Idempotency-Replay"] = "true";
                 await context.Response.WriteAsync(existing.ResponseBody, Encoding.UTF8, context.RequestAborted);
                 return;
             }
 
             if (existing.Status == "Processing" && existing.ExpiresAtUtc > now)
             {
-                context.Response.StatusCode = StatusCodes.Status409Conflict;
-                await context.Response.WriteAsJsonAsync(new { error = "A request with this idempotency key is already processing." });
+                await ApiEnvelopeWriter.WriteAsync(context, StatusCodes.Status409Conflict,
+                    "Yêu cầu với Idempotency-Key này đang được xử lý.", "API-00409");
                 return;
             }
 
@@ -120,8 +122,8 @@ public class IdempotencyKeyMiddleware
         }
         catch (DbUpdateException)
         {
-            context.Response.StatusCode = StatusCodes.Status409Conflict;
-            await context.Response.WriteAsJsonAsync(new { error = "A request with this idempotency key is already processing." });
+            await ApiEnvelopeWriter.WriteAsync(context, StatusCodes.Status409Conflict,
+                "Yêu cầu với Idempotency-Key này đang được xử lý.", "API-00409");
             return;
         }
 

@@ -24,7 +24,7 @@ public class ReportTemplate : BaseAuditableEntity
     {
         return new ReportTemplate
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             Code = code,
             Name = name,
             Content = content,

@@ -4,7 +4,7 @@ namespace WolverineApp.Infrastructure.Persistence.Models;
 
 public class HttpIdempotencyRecord : IMultiTenant
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.CreateVersion7();
     public string TenantId { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string Method { get; set; } = string.Empty;

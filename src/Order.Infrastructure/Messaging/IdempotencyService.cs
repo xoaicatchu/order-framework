@@ -23,7 +23,7 @@ public class IdempotencyService : IIdempotencyService
     {
         await _unitOfWork.GetRepository<ProcessedMessageRecord>().AddAsync(new ProcessedMessageRecord
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             MessageId = messageId,
             ConsumerName = consumerName,
             ProcessedOnUtc = DateTime.UtcNow

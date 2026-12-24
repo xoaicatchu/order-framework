@@ -16,7 +16,8 @@ RUN dotnet restore "src/Order.WebApi/Order.WebApi.csproj"
 COPY . .
 
 # Generate Wolverine handlers before publishing so production starts in static mode.
-RUN dotnet run --project "src/Order.WebApi/Order.WebApi.csproj" --configuration Release --no-restore -- codegen write
+# Run from the project directory: generated files go to src/Order.WebApi/Generated (content root).
+RUN cd src/Order.WebApi && dotnet run --configuration Release --no-restore -- codegen write
 RUN dotnet publish "src/Order.WebApi/Order.WebApi.csproj" \
     --configuration Release \
     --no-restore \

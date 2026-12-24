@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Interfaces;
 using WolverineApp.Application.DTOs.Roles;
@@ -23,7 +24,7 @@ public class GetRoleByIdQueryHandler
             .FirstOrDefaultAsync(r => r.Id == query.Id, cancellationToken);
 
         if (role is null)
-            throw new KeyNotFoundException($"Không tìm thấy vai trò với ID: {query.Id}");
+            throw new NotFoundException("Không tìm thấy vai trò.");
 
         return new RoleDto(
             role.Id,

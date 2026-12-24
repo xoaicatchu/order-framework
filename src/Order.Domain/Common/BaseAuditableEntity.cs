@@ -2,7 +2,7 @@ namespace WolverineApp.Domain.Common;
 
 public abstract class BaseAuditableEntity : ISoftDeletable, IMultiTenant
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.CreateVersion7();
     public string TenantId { get; set; } = string.Empty;
     public string CreatedBy { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

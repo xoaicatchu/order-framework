@@ -9,7 +9,7 @@ dotnet build
 dotnet run
 ```
 
-Development cần `Jwt__SecretKey` hoặc `Jwt__Authority`. Không dùng endpoint local token để tạo token giả.
+Development cần `Jwt__Authority` hoặc `Jwt__SecretKey`. Secret dev không nằm trong repo: chạy `dotnet user-secrets set "Jwt:SecretKey" "<chuỗi ≥32 ký tự>" --project src/Order.WebApi`. `Jwt:SecretKey` (HS256) bị từ chối ngoài môi trường Development/Test. Không dùng endpoint local token để tạo token giả.
 
 ## Thêm use case
 
@@ -21,6 +21,7 @@ Development cần `Jwt__SecretKey` hoặc `Jwt__Authority`. Không dùng endpoin
 6. Chạy codegen và build:
 
 ```bash
+cd src/Order.WebApi
 dotnet run -- codegen write
 dotnet build -c Release --no-restore
 ```
@@ -62,14 +63,16 @@ HTTP business response dùng `ApiResponse<T>`:
 
 ```json
 {
-  "success": true,
-  "code": "SUCCESS",
+  "statusCode": 200,
+  "messageCode": "API-00000",
+  "status": "OK",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": null,
   "data": {}
 }
 ```
 
-Validation/business errors dùng `VALIDATION_ERROR`, `BAD_REQUEST`, `NOT_FOUND`, `FORBIDDEN` hoặc `INTERNAL_ERROR`. Không trả stack trace cho client.
+Lỗi đi qua đúng một `GlobalExceptionHandlerMiddleware` theo bảng ánh xạ trong [error-codes.md](../integration/error-codes.md). Exception nghiệp vụ phải là `BusinessRuleException`/`NotFoundException`/`ConflictException`/`ForbiddenException` có mã đăng ký trong `OrderErrorCodes`; không ném `InvalidOperationException` cho lỗi nghiệp vụ (sẽ thành 500). Không trả stack trace hay `ex.Message` của lỗi không lường trước cho client.
 
 ## Code review checklist
 

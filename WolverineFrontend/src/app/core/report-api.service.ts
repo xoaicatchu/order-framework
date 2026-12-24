@@ -2,12 +2,25 @@ import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+/** VNPT Tier-1 envelope returned by every API endpoint. */
+export interface MessageField {
+  fieldName: string;
+  messageCode: string;
+  message: string;
+}
+
 export interface ApiResponse<T> {
-  success: boolean;
-  code: string;
+  statusCode: number;
+  messageCode: string;
   message?: string | null;
+  status: string;
+  transactionId: string;
   data?: T;
-  errors?: Record<string, string[]>;
+  messageFields?: MessageField[];
+}
+
+export function isApiSuccess<T>(response: ApiResponse<T>): boolean {
+  return response.statusCode >= 200 && response.statusCode < 300;
 }
 
 export interface SemanticField {

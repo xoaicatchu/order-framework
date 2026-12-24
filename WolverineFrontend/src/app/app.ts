@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import {
   CreateReportInput,
+  isApiSuccess,
   ReportApiService,
   ReportFilter,
   SemanticDataset
@@ -130,7 +131,7 @@ export class App {
     this.api.configure(this.apiBaseUrl, this.accessToken);
     try {
       const response = await firstValueFrom(this.api.catalog);
-      if (!response.success || !response.data) throw new Error(response.message ?? 'API không trả về danh mục dữ liệu.');
+      if (!isApiSuccess(response) || !response.data) throw new Error(response.message ?? 'API không trả về danh mục dữ liệu.');
       this.datasets = response.data.dataSources.map((source) => ({
         code: source.id,
         name: source.name,
@@ -180,7 +181,7 @@ export class App {
 
     try {
       const response = await firstValueFrom(this.api.createReport(input));
-      if (!response.success || !response.data) throw new Error(response.message ?? 'Không tạo được báo cáo.');
+      if (!isApiSuccess(response) || !response.data) throw new Error(response.message ?? 'Không tạo được báo cáo.');
       this.reportCode = response.data.code;
       this.upsertRecentReport('Ready');
       this.notify('Đã lưu báo cáo vào workspace.', 'success');

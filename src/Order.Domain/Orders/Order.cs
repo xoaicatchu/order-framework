@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using WolverineApp.Domain.Common;
 using WolverineApp.Domain.Events;
 
@@ -16,7 +17,7 @@ public class Order : BaseAuditableEntity
     {
         var order = new Order
         {
-            Id = Guid.NewGuid(),
+            Id = Guid.CreateVersion7(),
             OrderNumber = $"ORD-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString()[..8].ToUpperInvariant()}",
             CustomerName = customerName,
             CustomerEmail = customerEmail,
@@ -27,7 +28,7 @@ public class Order : BaseAuditableEntity
         foreach (var item in items)
         {
             item.OrderId = order.Id;
-            if (item.Id == Guid.Empty) item.Id = Guid.NewGuid();
+            if (item.Id == Guid.Empty) item.Id = Guid.CreateVersion7();
             if (item.Total == 0) item.Total = item.Quantity * item.UnitPrice;
             order.Items.Add(item);
         }
@@ -70,7 +71,7 @@ public class Order : BaseAuditableEntity
     {
         if (Status != requiredCurrentStatus)
         {
-            throw new InvalidOperationException($"Order cannot move from '{Status}' to '{newStatus}'.");
+            throw new BusinessRuleException(OrderErrorCodes.InvalidStatusTransition, $"Không thể chuyển đơn hàng từ '{Status}' sang '{newStatus}'.");
         }
 
         var oldStatus = Status;
@@ -88,10 +89,10 @@ public class Order : BaseAuditableEntity
     public void Cancel()
     {
         if (Status == OrderStatus.Cancelled)
-            throw new InvalidOperationException("Order is already cancelled.");
+            throw new BusinessRuleException(OrderErrorCodes.OrderAlreadyCancelled, "Đơn hàng đã bị hủy trước đó.");
 
         if (Status == OrderStatus.Shipped || Status == OrderStatus.Delivered)
-            throw new InvalidOperationException($"Cannot cancel order in '{Status}' status.");
+            throw new BusinessRuleException(OrderErrorCodes.OrderCannotBeCancelled, $"Không thể hủy đơn hàng ở trạng thái '{Status}'.");
 
         Status = OrderStatus.Cancelled;
 

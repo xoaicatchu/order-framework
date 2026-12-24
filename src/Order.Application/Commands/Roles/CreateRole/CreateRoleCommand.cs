@@ -1,3 +1,6 @@
+using FluentValidation;
+using FluentValidation.Results;
+using WolverineApp.Domain.Common.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Authorization;
 using WolverineApp.Application.Common.Interfaces;
@@ -34,7 +37,7 @@ public class CreateRoleCommandHandler
         var name = command.Name?.Trim();
         if (string.IsNullOrWhiteSpace(name) || name.Length > 100)
         {
-            throw new InvalidOperationException("Role name is required and must be at most 100 characters.");
+            throw new ValidationException([new ValidationFailure("Name", "Tên vai trò là bắt buộc và tối đa 100 ký tự.")]);
         }
 
         var permissionCodes = command.Permissions
@@ -45,7 +48,7 @@ public class CreateRoleCommandHandler
 
         if (permissionCodes.Contains(PermissionCodes.Root, StringComparer.OrdinalIgnoreCase))
         {
-            throw new UnauthorizedAccessException("Tenant roles cannot contain System:Root.");
+            throw new ForbiddenException("Vai trò của đơn vị không được chứa quyền System:Root.", OrderErrorCodes.RootPermissionNotAllowed);
         }
 
         var knownPermissions = await _unitOfWork.GetRepository<AppPermission>().Query()
@@ -55,7 +58,7 @@ public class CreateRoleCommandHandler
 
         if (knownPermissions.Count != permissionCodes.Count)
         {
-            throw new InvalidOperationException("One or more permissions are not registered.");
+            throw new BusinessRuleException(OrderErrorCodes.InvalidRoleOrPermission, "Có quyền chưa được đăng ký trong hệ thống.");
         }
 
         var existing = await _unitOfWork.GetRepository<AppRole>().Query()
@@ -63,7 +66,7 @@ public class CreateRoleCommandHandler
 
         if (existing)
         {
-            throw new InvalidOperationException($"Role '{command.Name}' already exists in tenant '{tenantId}'.");
+            throw new ConflictException("Tên vai trò đã tồn tại trong đơn vị.", OrderErrorCodes.RoleNameDuplicated);
         }
 
         var role = AppRole.Create(name, command.Description, tenantId);

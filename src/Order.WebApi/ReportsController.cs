@@ -418,7 +418,7 @@ public class ReportsController : ControllerBase
         var validation = _reportEngine.ValidateTemplate(dto.Content);
         if (!validation.IsValid)
         {
-            return BadRequest(ApiResponse<string>.Fail(validation.ErrorMessage ?? "Lỗi cú pháp Liquid.", "SYNTAX_ERROR"));
+            return BadRequest(ApiResponse<string>.Fail(validation.ErrorMessage ?? "Lỗi cú pháp Liquid.", WolverineApp.Domain.Common.Exceptions.OrderErrorCodes.ReportTemplateInvalid));
         }
 
         await _templateStore.SaveCustomTemplateAsync(dto.TemplateCode, tenantId, dto.Content);

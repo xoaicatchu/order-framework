@@ -4,7 +4,7 @@ namespace WolverineApp.Domain.Audit;
 
 public class AuditLog : IMultiTenant
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.CreateVersion7();
     public string TenantId { get; set; } = string.Empty;
     public string Action { get; set; } = string.Empty;
     public string EntityName { get; set; } = string.Empty;

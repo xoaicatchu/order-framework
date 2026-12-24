@@ -32,6 +32,7 @@ namespace Internal.Generated.WolverineHandlers
         public override async System.Threading.Tasks.Task HandleAsync(Wolverine.Runtime.MessageContext context, System.Threading.CancellationToken cancellation)
         {
             await using var serviceScope = _serviceScopeFactory.CreateAsyncScope();
+            var tenantProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.ITenantProvider>(serviceScope.ServiceProvider);
             
             /*
             * Dependency: Descriptor: ServiceType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext Lifetime: Scoped ImplementationType: WolverineApp.Infrastructure.Persistence.ApplicationDbContext
@@ -40,7 +41,6 @@ namespace Internal.Generated.WolverineHandlers
             * The service registration for Microsoft.EntityFrameworkCore.DbContextOptions<WolverineApp.Infrastructure.Persistence.ApplicationDbContext> is an 'opaque' lambda factory with the Scoped lifetime and requires service location
             */
             var unitOfWork = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.IUnitOfWork>(serviceScope.ServiceProvider);
-            var tenantProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<WolverineApp.Application.Common.Interfaces.ITenantProvider>(serviceScope.ServiceProvider);
             // The actual message body
             var updateOrderStatusCommand = (WolverineApp.Application.Commands.Orders.UpdateOrderStatus.UpdateOrderStatusCommand)context.Envelope.Message;
 

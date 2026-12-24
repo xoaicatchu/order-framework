@@ -38,11 +38,11 @@ Không gửi `X-Tenant-Id` hoặc `X-User-Id` để thay thế claims. Server kh
 ```http
 Authorization: Bearer <token>
 Content-Type: application/json
-X-Correlation-Id: checkout-20260820-0001
+X-Transaction-Id: 0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f
 Idempotency-Key: create-order-<unique-key>
 ```
 
-`X-Correlation-Id` là tùy chọn; server sẽ tự sinh và trả lại nếu không có. `Idempotency-Key` nên dùng cho mọi `POST`, `PUT`, `DELETE` có thể bị client retry. Key dài 1-200 ký tự và có hiệu lực theo tenant/user/method/path trong 24 giờ.
+`X-Transaction-Id` là tùy chọn, dạng UUIDv7 (`Guid.CreateVersion7()`). Server chỉ dùng lại giá trị là UUIDv7 hợp lệ; sai dạng hoặc không có thì server tự sinh. Giá trị luôn có trong body (`transactionId`) và header phản hồi, kể cả khi lỗi. Lặp lại request bằng `Idempotency-Key` trả header `Idempotency-Replay: true`. `Idempotency-Key` nên dùng cho mọi `POST`, `PUT`, `DELETE` có thể bị client retry. Key dài 1-200 ký tự và có hiệu lực theo tenant/user/method/path trong 24 giờ.
 
 ## Response envelope
 
@@ -50,23 +50,27 @@ Các response JSON nghiệp vụ có dạng:
 
 ```json
 {
-  "success": true,
-  "code": "SUCCESS",
+  "statusCode": 200,
+  "messageCode": "API-00000",
+  "status": "OK",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": null,
   "data": {}
 }
 ```
 
-Response tạo mới dùng `code: "CREATED"`. Response lỗi thường có dạng:
+Envelope theo chuẩn VNPT Tier-1: `statusCode` = HTTP status, `messageCode` cố định cho máy (`API-xxxxx` hoặc mã domain `ORD-xxxxx`), `status` là tên HTTP status dạng UPPER_SNAKE, trường null bị bỏ. Danh mục mã: [error-codes.md](error-codes.md). Lỗi validate từng trường có dạng:
 
 ```json
 {
-  "success": false,
-  "code": "VALIDATION_ERROR",
+  "statusCode": 400,
+  "messageCode": "API-00422",
   "message": "Customer name is required.",
-  "errors": {
-    "customerName": ["Customer name is required."]
-  }
+  "status": "BAD_REQUEST",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
+  "messageFields": [
+    { "fieldName": "customerName", "messageCode": "API-00422", "message": "Customer name is required." }
+  ]
 }
 ```
 
@@ -74,16 +78,17 @@ Các HTTP status cần xử lý:
 
 | Status | Ý nghĩa |
 |---:|---|
-| `200` | Thành công hoặc yêu cầu cần xác nhận nghiệp vụ |
+| `200` | Thành công |
 | `201` | Tạo mới thành công |
-| `400` | Validation/business input không hợp lệ |
+| `400` | JSON hỏng/sai kiểu (`API-00400`), lỗi validate trường (`API-00422` + `messageFields`), vi phạm ràng buộc DB (`API-00600`) |
 | `401` | Thiếu hoặc token không hợp lệ |
 | `403` | Không có permission |
 | `404` | Không tìm thấy resource trong tenant hiện tại |
-| `409` | Idempotency key đang xử lý hoặc bị dùng với request hash khác |
+| `409` | Trùng dữ liệu, sửa đồng thời, hoặc Idempotency-Key đang xử lý/bị dùng với request khác |
+| `422` | Vi phạm quy tắc nghiệp vụ (mã `ORD-06xxx`), gồm yêu cầu xác nhận hủy đơn `ORD-06004` |
 | `410` | Local token endpoint đã bị vô hiệu hóa |
 | `429` | Rate limit |
-| `500` | Lỗi server; client dùng correlation ID để tra log |
+| `500` | Lỗi server; client dùng `transactionId` để tra log |
 
 ## Permission matrix
 
@@ -129,8 +134,10 @@ Output `201`:
 
 ```json
 {
-  "success": true,
-  "code": "CREATED",
+  "statusCode": 201,
+  "messageCode": "API-00000",
+  "status": "CREATED",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": "Order created successfully.",
   "data": {
     "id": "00000000-0000-0000-0000-000000000001",
@@ -167,8 +174,10 @@ Output list:
 
 ```json
 {
-  "success": true,
-  "code": "SUCCESS",
+  "statusCode": 200,
+  "messageCode": "API-00000",
+  "status": "OK",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "data": {
     "items": [],
     "pageIndex": 1,
@@ -203,12 +212,14 @@ DELETE /api/orders/{id}/cancel?isConfirmed=false
 Idempotency-Key: order-cancel-001
 ```
 
-Output `200`:
+Output `422`:
 
 ```json
 {
-  "success": false,
-  "code": "REQUIRES_CONFIRMATION",
+  "statusCode": 422,
+  "messageCode": "ORD-06004",
+  "status": "UNPROCESSABLE_ENTITY",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "message": "Bạn có chắc chắn muốn hủy đơn hàng...",
   "data": { "id": "...", "orderNumber": "ORD-...", "totalAmount": 250000 }
 }
@@ -267,8 +278,10 @@ Output:
 
 ```json
 {
-  "success": true,
-  "code": "CREATED",
+  "statusCode": 201,
+  "messageCode": "API-00000",
+  "status": "CREATED",
+  "transactionId": "0194d6a2-7c3e-7b1a-9f00-3c5e2a1b4d6f",
   "data": {
     "id": "00000000-0000-0000-0000-000000000010",
     "name": "Sales viewer",
@@ -326,4 +339,4 @@ POST /api/reports/{code}/export
 2. Giữ nguyên `Idempotency-Key` khi retry cùng một mutation.
 3. Không retry với `400`, `401`, `403`, `404` nếu chưa sửa input/token/permission.
 4. Với `409` do đang processing, chờ rồi gọi lại cùng key; với request hash khác, tạo key mới sau khi xác định nghiệp vụ.
-5. Ghi lại `X-Correlation-Id` để đối soát với đội vận hành.
+5. Ghi lại `transactionId` (header `X-Transaction-Id`) để đối soát với đội vận hành.

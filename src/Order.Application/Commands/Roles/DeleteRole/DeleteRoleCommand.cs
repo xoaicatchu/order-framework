@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using WolverineApp.Application.Common.Interfaces;
 using WolverineApp.Domain.Identity;
@@ -35,12 +36,12 @@ public class DeleteRoleCommandHandler
 
         if (role is null)
         {
-            throw new KeyNotFoundException($"Role with ID '{command.Id}' not found.");
+            throw new NotFoundException("Không tìm thấy vai trò.");
         }
 
         if (role.IsSystemRole)
         {
-            throw new InvalidOperationException("System default roles cannot be deleted.");
+            throw new BusinessRuleException(OrderErrorCodes.SystemRoleImmutable, "Không được xóa vai trò mặc định của hệ thống.");
         }
 
         var affectedUserIds = await userRoleRepository.Query()

@@ -19,7 +19,6 @@ public class SendEmailOnOrderCreatedHandler
 
         OrderEventLog.ConfirmationEmailSent(
             _logger,
-            domainEvent.CustomerEmail,
             domainEvent.OrderNumber,
             domainEvent.TotalAmount,
             domainEvent.TenantId);

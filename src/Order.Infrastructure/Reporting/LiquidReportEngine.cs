@@ -1,3 +1,4 @@
+using WolverineApp.Domain.Common.Exceptions;
 using System.Text.Json;
 using Fluid;
 using Fluid.Values;
@@ -74,7 +75,7 @@ public class LiquidReportEngine : IReportEngine
 
         if (rawTemplate.Length > MaxTemplateLength)
         {
-            throw new InvalidOperationException("Report template exceeds the configured size limit.");
+            throw new BusinessRuleException(OrderErrorCodes.ReportTooLarge, "Mẫu in vượt quá kích thước cho phép.");
         }
 
         IFluidTemplate template;
@@ -86,7 +87,7 @@ public class LiquidReportEngine : IReportEngine
         {
             if (!Parser.TryParse(rawTemplate, out var compiled, out var error))
             {
-                throw new InvalidOperationException($"Lỗi biên dịch Liquid template '{templateCode}': {error}");
+                throw new BusinessRuleException(OrderErrorCodes.ReportTemplateInvalid, $"Lỗi cú pháp mẫu in: {error}");
             }
             TemplateCache.Set(
                 cacheKey,
@@ -114,7 +115,7 @@ public class LiquidReportEngine : IReportEngine
         var html = await renderTask;
         if (html.Length > MaxOutputLength)
         {
-            throw new InvalidOperationException("Rendered report exceeds the configured output size limit.");
+            throw new BusinessRuleException(OrderErrorCodes.ReportTooLarge, "Báo cáo vượt quá kích thước đầu ra cho phép.");
         }
 
         return html;
